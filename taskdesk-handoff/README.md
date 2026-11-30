@@ -1,15 +1,14 @@
-# TaskDesk | Development baseline v0.1
-Single-user desktop-first task planning app. Milestone 0 feasibility passed; production implementation not started. Read AGENTS.md and docs/PRD.md, TECH_SPEC.md, DATA_SCHEMA.md, ACCEPTANCE_TESTS.md, MILESTONE_0_REPORT.md and ROADMAP.md.
+# TaskDesk | Milestone 1
 
-## Start development
-1. Extract this archive; create an empty private GitHub repository named taskdesk. Do not add a second README when creating it.
-2. Commit these files to the repository (GitHub web upload or local git). The poc/ folder is historical, not a deployable production baseline. It includes a synthetic sandbox ID; keep repository private.
-3. Connect Codex to that repository, and use docs/CODEX_START.md as the initial prompt.
-4. Review M1 implementation and local tests before authorizing a new development Sheet and owner-only deployment. Do not overwrite the existing sandbox.
+TaskDesk is a single-user, desktop-first task planner. Milestone 0 established technical feasibility. The M1 checkout includes the workbook schema, task and project services, journal-based recovery, desktop UI, and local tests. M1 live acceptance is pending.
 
-## Structure
-- docs/: authoritative proposed requirements and test plan
-- poc/: original M0 source and historical setup notes (deployment status superseded by M0 report)
-- src/, tests/: reserved for M1 implementation
+## Develop locally
 
-No paid API is required for conversational integration. Scheduled AI execution is not established. No production data or credentials included. The sandbox ID is a resource identifier, not an authentication secret.
+From this directory, run `node --test` with Node.js 24 or later. The suite loads the Apps Script source with in-memory service mocks and synthetic data. It requires the checkout and Node.js.
+
+- `src/` is the Apps Script V8 project.
+- `tests/` contains the Node tests and service mocks.
+- `docs/` contains product requirements, schema, and acceptance evidence.
+- `poc/` preserves the original Milestone 0 proof of concept and historical setup notes. Keep its sandbox intact.
+
+Read [AGENTS.md](AGENTS.md) before making changes. See the [M1 acceptance criteria](docs/ACCEPTANCE_TESTS.md) and [development deployment guide](docs/M1_DEPLOYMENT.md). Live testing requires explicit authorization and a new owner-only development project and workbook.

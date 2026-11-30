@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base target="_top">
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f5f4ee;
+      --white: #fffefa;
+      --ink: #242b27;
+      --muted: #59645d;
+      --line: #dedfd5;
+      --green: #254c39;
+      --pale: #e6ede2;
+      --red: #983e32;
+      font: 15px/1.5 system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    button, input, textarea, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; opacity: .55; }
+    button, input, textarea, select, dialog { border: 1px solid var(--line); border-radius: 8px; }
+    input, textarea, select { width: 100%; background: var(--white); padding: 9px 11px; }
+    :focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    .shell { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100vh; }
+    aside { padding: 28px 18px; border-right: 1px solid var(--line); background: #eeeee5; }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 750; margin: 0 10px 34px; }
+    .mark { width: 27px; height: 27px; color: white; background: var(--green); display: grid; place-content: center; border-radius: 8px; }
+    nav { display: grid; gap: 4px; }
+    nav button { border: 0; background: transparent; text-align: left; padding: 8px 11px; color: var(--muted); }
+    nav button:hover, .quiet:hover { background: var(--pale); }
+    nav button[aria-current="page"] { background: var(--pale); color: var(--green); font-weight: 700; }
+    nav .section { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); display: grid; gap: 4px; }
+    main { width: min(100%, 1110px); padding: 32px clamp(20px, 5vw, 64px) 48px; }
+    .toolbar, .bar, .actions, .capture { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .toolbar { justify-content: space-between; }
+    .toolbar label { flex: 1; max-width: 430px; }
+    .toolbar select { width: auto; }
+    .capture { margin: 24px 0 12px; }
+    .capture input { flex: 1; min-width: 170px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .quiet, .primary, .danger { padding: 8px 13px; background: var(--white); font-weight: 650; }
+    .primary { background: var(--green); color: white; border-color: var(--green); }
+    .primary:hover { background: #1b392b; }
+    .danger { color: var(--red); }
+    .bar { justify-content: space-between; margin: 26px 0 16px; }
+    h1, h2, p { margin: 0; }
+    h1, h2 { font-family: Georgia, serif; font-weight: 500; letter-spacing: -.025em; }
+    h1 { font-size: clamp(34px, 5vw, 48px); line-height: 1.12; }
+    h2 { font-size: 30px; }
+    .subtle, #summary { color: var(--muted); }
+    .feedback { min-height: 23px; color: var(--muted); }
+    .error { color: var(--red); }
+    #integrity { margin-top: 8px; }
+    ul { list-style: none; margin: 0; padding: 0; }
+    .items { border: 1px solid var(--line); border-radius: 12px; background: var(--white); overflow: hidden; }
+    .item { display: flex; gap: 12px; align-items: center; padding: 11px 15px; min-width: 0; }
+    .item + .item { border-top: 1px solid var(--line); }
+    .item:hover { background: #fafbf5; }
+    .item-title { display: block; overflow-wrap: anywhere; font-weight: 690; }
+    .item button.details { border: 0; background: transparent; text-align: left; flex: 1; min-width: 0; padding: 4px; }
+    .meta { font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; margin-top: 3px; display: block; }
+    .toggle { flex: none; width: 28px; height: 28px; border-radius: 50%; color: var(--green); background: var(--white); }
+    .toggle:hover { background: var(--pale); }
+    .empty { padding: 24px; color: var(--muted); }
+    .settings { padding: 20px; }
+    .settings p + p { margin-top: 10px; }
+    dialog { max-height: calc(100vh - 36px); width: min(650px, calc(100vw - 28px)); padding: 24px; background: var(--white); }
+    dialog::backdrop { background: #16241e66; }
+    .dialog-head { margin: 0 0 18px; }
+    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .fields label, .transition label { display: grid; gap: 4px; align-content: start; font-size: .9rem; font-weight: 650; }
+    .wide { grid-column: 1 / -1; }
+    textarea { resize: vertical; }
+    .dialog-submit { margin-top: 16px; }
+    .transition { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 15px; }
+    .transition .actions { align-items: end; margin-bottom: 11px; }
+    .transition label { flex: 1; min-width: 120px; }
+    #editor-status { margin-top: 12px; }
+    a { color: var(--green); }
+    @media (max-width: 680px) {
+      .shell { grid-template-columns: 1fr; }
+      aside { border-right: 0; border-bottom: 1px solid var(--line); padding: 14px; }
+      .brand { margin: 0 0 8px; }
+      nav, nav .section { display: flex; flex-wrap: wrap; }
+      nav .section { margin: 0; padding: 0; border: 0; }
+      main { padding-top: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside>
+      <div class="brand"><span class="mark" aria-hidden="true">✓</span> TaskDesk</div>
+      <nav aria-label="Workspace views" id="views">
+        <button type="button" data-view="Inbox" aria-current="page">Inbox</button>
+        <button type="button" data-view="Today">Today</button>
+        <button type="button" data-view="Upcoming">Upcoming</button>
+        <button type="button" data-view="Waiting">Waiting &amp; deferred</button>
+        <button type="button" data-view="Backlog">Backlog</button>
+        <button type="button" data-view="Completed">Completed &amp; cancelled</button>
+        <button type="button" data-view="All tasks">All tasks</button>
+        <div class="section">
+          <button type="button" data-view="Projects">Projects</button>
+          <button type="button" data-view="Settings">Settings</button>
+        </div>
+      </nav>
+    </aside>
+    <main>
+      <div class="toolbar">
+        <label><span class="sr-only">Search tasks or projects</span>
+          <input id="search" type="search" placeholder="Search tasks or projects" maxlength="200">
+        </label>
+        <label><span class="sr-only">Domain</span>
+          <select id="domain"><option value="ALL">All domains</option><option value="WORK">Work</option><option value="PERSONAL">Personal</option></select>
+        </label>
+        <button class="quiet" id="refresh" type="button">Refresh</button>
+      </div>
+      <form class="capture" id="capture" aria-label="Quick capture">
+        <label class="sr-only" for="capture-title">Task title</label>
+        <input id="capture-title" name="title" placeholder="What do you need to do?" maxlength="200" required>
+        <button class="primary" type="submit" disabled>Add task</button>
+      </form>
+      <div class="actions">
+        <p class="feedback" id="status" role="status">Loading TaskDesk…</p>
+        <button class="quiet" id="retry" type="button" hidden>Retry last action</button>
+      </div>
+      <p class="error" id="integrity" role="alert" hidden></p>
+      <div class="bar">
+        <div><h1 id="heading">Inbox</h1><p id="summary"></p></div>
+        <button class="quiet" id="new-project" type="button" hidden>New project</button>
+      </div>
+      <div class="items" id="content" aria-labelledby="heading"></div>
+    </main>
+  </div>
+
+  <dialog id="editor" aria-labelledby="editor-heading">
+    <div class="bar dialog-head">
+      <h2 id="editor-heading">Edit task</h2>
+      <button class="quiet" type="button" id="close-editor">Close</button>
+    </div>
+    <form id="edit-form">
+      <div class="fields" id="task-fields">
+        <label class="wide">Title<input name="title" maxlength="200" required></label>
+        <label class="wide">Description<textarea name="description" rows="2" maxlength="4000"></textarea></label>
+        <label>Domain<select name="domain"><option value="UNASSIGNED">Unassigned</option><option value="WORK">Work</option><option value="PERSONAL">Personal</option></select></label>
+        <label>Priority<select name="priority"><option value="UNASSIGNED">Unassigned</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option></select></label>
+        <label>Project<select name="project_id"></select></label>
+        <label>Effort in minutes<input name="estimated_minutes" type="number" min="1" step="1"></label>
+        <label>Suggested due<input name="suggested_due_date" type="date"></label>
+        <label>Hard deadline<input name="hard_deadline" type="date"></label>
+        <label>Planned date<input name="planned_date" type="date"></label>
+        <label>Review date<input name="review_date" type="date"></label>
+        <label>Next action<input name="next_action" maxlength="500"></label>
+        <label>Waiting on<input name="waiting_on" maxlength="500"></label>
+        <label class="wide">Source URL<input name="source_url" type="url" maxlength="2048"></label>
+        <a class="wide" id="source-link" target="_blank" rel="noopener noreferrer" hidden>Open saved source</a>
+      </div>
+      <div class="fields" id="project-fields" hidden>
+        <label class="wide">Name<input name="name" maxlength="200" required></label>
+        <label>Domain<select name="domain"><option value="UNASSIGNED">Unassigned</option><option value="WORK">Work</option><option value="PERSONAL">Personal</option></select></label>
+        <label class="wide">Description<textarea name="description" rows="3" maxlength="4000"></textarea></label>
+      </div>
+      <button class="primary dialog-submit" id="save-edit" type="submit">Save changes</button>
+    </form>
+    <div class="transition" id="task-actions" hidden>
+      <form class="actions" id="transition-form">
+        <label>Move to<select id="new-status"></select></label>
+        <label id="new-review-label" hidden>Review date<input id="new-review" type="date"></label>
+        <button class="quiet" type="submit">Move task</button>
+      </form>
+      <div class="actions" id="lifecycle"></div>
+    </div>
+    <button class="danger dialog-submit" id="archive" type="button" hidden>Archive project</button>
+    <div class="actions">
+      <p class="feedback" id="editor-status" role="status"></p>
+      <button class="quiet" id="editor-retry" type="button" hidden>Retry last action</button>
+    </div>
+  </dialog>
+  <script>
+    'use strict';
+
+    const byId = id => document.getElementById(id);
+    const terminal = new Set(['COMPLETED', 'CANCELLED']);
+    const reviewStatuses = new Set(['WAITING', 'DEFERRED']);
+    const labels = {
+      UNASSIGNED: 'Unassigned', WORK: 'Work', PERSONAL: 'Personal', INBOX: 'Inbox',
+      ACTIVE: 'Active', IN_PROGRESS: 'In progress', WAITING: 'Waiting', DEFERRED: 'Deferred',
+      COMPLETED: 'Completed', CANCELLED: 'Cancelled', ARCHIVED: 'Archived',
+    };
+    const state = { view: 'Inbox', workspace: null, editor: null, busy: false, pending: null };
+
+    function rpc(method, ...args) {
+      return new Promise((resolve, reject) => {
+        google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[method](...args);
+      });
+    }
+
+    function element(tag, text, className) {
+      const node = document.createElement(tag);
+      if (text) node.textContent = text;
+      if (className) node.className = className;
+      return node;
+    }
+
+    function button(text, className, action) {
+      const node = element('button', text, className);
+      node.type = 'button';
+      node.addEventListener('click', action);
+      return node;
+    }
+
+    function message(text, error = false) {
+      const target = byId('editor').open ? byId('editor-status') : byId('status');
+      target.textContent = text;
+      target.classList.toggle('error', error);
+    }
+
+    function errorMessage(error) {
+      return error?.message || 'The request could not be confirmed.';
+    }
+
+    function syncButtons() {
+      const blocked = state.busy || Boolean(state.pending) || !state.workspace;
+      byId('capture').querySelector('button').disabled = blocked;
+      byId('new-project').disabled = blocked;
+      byId('save-edit').disabled = blocked;
+      byId('archive').disabled = blocked;
+      for (const node of byId('task-actions').querySelectorAll('button')) node.disabled = blocked;
+      for (const node of document.querySelectorAll('.toggle')) node.disabled = blocked;
+      for (const id of ['retry', 'editor-retry']) {
+        byId(id).hidden = !state.pending;
+        byId(id).disabled = state.busy;
+      }
+      byId('refresh').disabled = state.busy;
+    }
+
+    function viewMatches(task) {
+      const upcomingDate = [task.planned_date, task.hard_deadline]
+        .some(date => date && date >= state.workspace.today);
+      switch (state.view) {
+        case 'Inbox': return task.status === 'INBOX';
+        case 'Today': return false;
+        case 'Upcoming': return !terminal.has(task.status) && upcomingDate;
+        case 'Waiting': return reviewStatuses.has(task.status);
+        case 'Backlog': return ['ACTIVE', 'IN_PROGRESS'].includes(task.status) && !task.planned_date;
+        case 'Completed': return terminal.has(task.status);
+        default: return true;
+      }
+    }
+
+    function taskRow(task, names) {
+      const row = element('li', null, 'item');
+      if (!terminal.has(task.status)) {
+        const complete = button('✓', 'toggle', () => mutateRecord('completeTask', task, 'Task completed.'));
+        complete.setAttribute('aria-label', 'Complete ' + task.title);
+        row.append(complete);
+      }
+      const details = button('', 'details', () => openEditor('task', task));
+      const meta = [labels[task.status], labels[task.domain], task.priority === 'UNASSIGNED' ? null : task.priority,
+        names.get(task.project_id), task.hard_deadline && 'Deadline ' + task.hard_deadline,
+        task.planned_date && 'Planned ' + task.planned_date, task.review_date && 'Review ' + task.review_date];
+      details.append(element('span', task.title, 'item-title'), element('span', meta.filter(Boolean).join(' · '), 'meta'));
+      row.append(details);
+      return row;
+    }
+
+    function projectRow(project) {
+      const row = element('li', null, 'item');
+      const details = button('', 'details', () => openEditor('project', project));
+      details.append(element('span', project.name, 'item-title'),
+        element('span', [labels[project.status], labels[project.domain]].join(' · '), 'meta'));
+      row.append(details);
+      return row;
+    }
+
+    function render() {
+      byId('heading').textContent = state.view === 'Waiting' ? 'Waiting & deferred' :
+        state.view === 'Completed' ? 'Completed & cancelled' : state.view;
+      byId('new-project').hidden = state.view !== 'Projects';
+      byId('summary').textContent = '';
+      for (const node of byId('views').querySelectorAll('button')) {
+        if (node.dataset.view === state.view) node.setAttribute('aria-current', 'page');
+        else node.removeAttribute('aria-current');
+      }
+
+      const content = byId('content');
+      const workspace = state.workspace;
+      if (!workspace) {
+        content.replaceChildren(element('p', 'Workspace data is unavailable.', 'empty'));
+        return;
+      }
+      byId('integrity').hidden = !workspace.quarantined;
+      byId('integrity').textContent = workspace.quarantined
+        ? workspace.quarantined + ' quarantined operation(s). Review the operation journal before editing affected records.'
+        : '';
+      if (state.view === 'Settings') {
+        const panel = element('div', null, 'settings');
+        panel.append(element('p', 'Workbook time zone · ' + workspace.time_zone),
+          element('p', 'Schema version · ' + workspace.schema_version));
+        content.replaceChildren(panel);
+        return;
+      }
+
+      const domain = byId('domain').value;
+      const query = byId('search').value.trim().toLowerCase();
+      const matches = values => !query || values.some(value => value?.toLowerCase().includes(query));
+      const inDomain = record => domain === 'ALL' || record.domain === domain;
+      const projects = state.view === 'Projects';
+      const projectNames = new Map(workspace.projects.map(project => [project.project_id, project.name]));
+      const rows = projects
+        ? workspace.projects.filter(project => inDomain(project) && matches([project.name, project.description]))
+        : workspace.tasks.filter(task => inDomain(task) && viewMatches(task) &&
+          matches([task.title, task.description, task.next_action, task.waiting_on, task.source_url, projectNames.get(task.project_id)]));
+      const noun = projects ? 'project' : 'task';
+      byId('summary').textContent = rows.length + ' ' + noun + (rows.length === 1 ? '' : 's');
+      if (!rows.length) {
+        const text = state.view === 'Today' ? 'Approved daily plans will appear here in a later milestone.' :
+          query ? 'No matching ' + noun + 's.' : 'No ' + noun + 's in this view.';
+        content.replaceChildren(element('p', text, 'empty'));
+        return;
+      }
+
+      if (projects) rows.sort((left, right) => left.name.localeCompare(right.name));
+      else rows.sort((left, right) => right.updated_at.localeCompare(left.updated_at));
+      const list = element('ul');
+      for (const row of rows) list.append(projects ? projectRow(row) : taskRow(row, projectNames));
+      content.replaceChildren(list);
+    }
+
+    async function load() {
+      state.workspace = await rpc('getWorkspace');
+      render();
+    }
+
+    async function refresh() {
+      if (state.busy) return;
+      state.busy = true;
+      syncButtons();
+      try {
+        await load();
+        message('Workspace loaded.');
+      } catch (error) {
+        message(errorMessage(error), true);
+      } finally {
+        state.busy = false;
+        syncButtons();
+      }
+    }
+
+    function operationId() {
+      const bytes = crypto.getRandomValues(new Uint8Array(16));
+      bytes[6] = (bytes[6] & 15) | 64;
+      bytes[8] = (bytes[8] & 63) | 128;
+      const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+      return hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16) + '-' +
+        hex.slice(16, 20) + '-' + hex.slice(20);
+    }
+
+    function mutate(method, payload, success, onSuccess) {
+      if (state.busy || state.pending || !state.workspace) return;
+      state.pending = { method, input: { ...payload, operation_id: operationId() }, success, onSuccess };
+      return retry();
+    }
+
+    function mutateRecord(method, record, success, fields = {}, onSuccess) {
+      return mutate(method, { ...fields, id: record.task_id || record.project_id, expected_version: record.version }, success, onSuccess);
+    }
+
+    async function retry() {
+      if (state.busy || !state.pending) return;
+      const operation = state.pending;
+      state.busy = true;
+      syncButtons();
+      message('Saving…');
+      try {
+        await rpc(operation.method, operation.input);
+      } catch (error) {
+        const text = errorMessage(error);
+        if (/\b(INVALID_[A-Z_]+|STALE_VERSION|NOT_FOUND|QUARANTINED|OPERATION_ID_REUSED|FORBIDDEN|SETUP_REQUIRED|SCHEMA_MISMATCH|INTEGRITY_ERROR|DUPLICATE_RECORD):/.test(text)) {
+          state.pending = null;
+        }
+        message(text, true);
+        state.busy = false;
+        syncButtons();
+        return;
+      }
+      state.pending = null;
+      operation.onSuccess?.();
+      try {
+        await load();
+        message(operation.success);
+      } catch (error) {
+        message(operation.success + ' Refresh to load the saved changes.', true);
+      } finally {
+        state.busy = false;
+        syncButtons();
+      }
+    }
+
+    function fieldsIn(id) {
+      return Array.from(byId(id).querySelectorAll('input, textarea, select'));
+    }
+
+    function selectOptions(select, choices) {
+      select.replaceChildren(...choices.map(([value, label]) => {
+        const option = element('option', label);
+        option.value = value;
+        return option;
+      }));
+    }
+
+    function openEditor(kind, record = null) {
+      if (state.busy || state.pending || !state.workspace) return;
+      state.editor = { kind, record };
+      const task = kind === 'task';
+      const archived = record?.status === 'ARCHIVED';
+      byId('editor-heading').textContent = task ? 'Edit task' : record ? 'Edit project' : 'New project';
+      byId('task-fields').hidden = !task;
+      byId('project-fields').hidden = task;
+      byId('save-edit').hidden = archived;
+      byId('task-actions').hidden = !task;
+      byId('archive').hidden = task || !record || archived;
+      const selections = [['', 'No project']];
+      for (const project of state.workspace.projects) {
+        if (project.status === 'ACTIVE' || project.project_id === record?.project_id) {
+          selections.push([project.project_id, project.name + (project.status === 'ARCHIVED' ? ' (archived)' : '')]);
+        }
+      }
+      selectOptions(byId('task-fields').querySelector('[name="project_id"]'), selections);
+      for (const field of [...fieldsIn('task-fields'), ...fieldsIn('project-fields')]) {
+        const visible = field.closest('.fields').id === (task ? 'task-fields' : 'project-fields');
+        field.disabled = !visible || archived;
+        if (visible) field.value = record?.[field.name] ?? (field.name === 'domain' ? 'UNASSIGNED' : '');
+      }
+      const link = byId('source-link');
+      link.hidden = true;
+      link.removeAttribute('href');
+      if (task && record.source_url) {
+        try {
+          const parsed = new URL(record.source_url);
+          if (['http:', 'https:'].includes(parsed.protocol)) {
+            link.href = parsed.href;
+            link.hidden = false;
+          }
+        } catch {
+          // Leave invalid links unavailable.
+        }
+      }
+      if (task) {
+        const isTerminal = terminal.has(record.status);
+        byId('transition-form').hidden = isTerminal;
+        selectOptions(byId('new-status'), state.workspace.transitions[record.status]
+          .filter(status => !terminal.has(status)).map(status => [status, labels[status]]));
+        byId('new-review').value = '';
+        updateReviewField();
+        const close = () => byId('editor').close();
+        const actions = isTerminal
+          ? [button('Reopen', 'quiet', () => mutateRecord('reopenTask', record, 'Task reopened.', {}, close))]
+          : [
+            button('Complete', 'quiet', () => mutateRecord('completeTask', record, 'Task completed.', {}, close)),
+            button('Cancel task', 'danger', () => mutateRecord('cancelTask', record, 'Task cancelled.', {}, close)),
+          ];
+        byId('lifecycle').replaceChildren(...actions);
+      }
+      byId('editor-status').textContent = '';
+      byId('editor').showModal();
+      syncButtons();
+    }
+
+    function updateReviewField() {
+      const required = reviewStatuses.has(byId('new-status').value);
+      byId('new-review-label').hidden = !required;
+      byId('new-review').required = required;
+    }
+
+    byId('edit-form').addEventListener('submit', event => {
+      event.preventDefault();
+      const { kind, record } = state.editor;
+      const task = kind === 'task';
+      const changes = {};
+      for (const field of fieldsIn(task ? 'task-fields' : 'project-fields')) {
+        const value = field.value === '' ? null : field.type === 'number' ? field.valueAsNumber : field.value;
+        changes[field.name] = value;
+      }
+      const close = () => byId('editor').close();
+      if (record) mutateRecord(task ? 'updateTask' : 'updateProject', record, 'Changes saved.', { changes }, close);
+      else mutate('createProject', changes, 'Project created.', close);
+    });
+    byId('transition-form').addEventListener('submit', event => {
+      event.preventDefault();
+      const status = byId('new-status').value;
+      const fields = { status };
+      if (reviewStatuses.has(status)) fields.review_date = byId('new-review').value;
+      mutateRecord('transitionTask', state.editor.record, 'Task moved.', fields, () => byId('editor').close());
+    });
+    byId('archive').addEventListener('click', () => {
+      mutateRecord('archiveProject', state.editor.record, 'Project archived.', {}, () => byId('editor').close());
+    });
+    byId('close-editor').addEventListener('click', () => byId('editor').close());
+    byId('new-project').addEventListener('click', () => openEditor('project'));
+    byId('new-status').addEventListener('change', updateReviewField);
+    byId('capture').addEventListener('submit', event => {
+      event.preventDefault();
+      const input = byId('capture-title');
+      const title = input.value;
+      mutate('createTask', { title }, 'Task added to Inbox.', () => {
+        if (input.value === title) input.value = '';
+        input.focus();
+      });
+    });
+    byId('views').addEventListener('click', event => {
+      const view = event.target.closest('button[data-view]')?.dataset.view;
+      if (!view) return;
+      state.view = view;
+      render();
+      syncButtons();
+    });
+    for (const id of ['search', 'domain']) {
+      byId(id).addEventListener('input', () => { render(); syncButtons(); });
+    }
+    byId('refresh').addEventListener('click', refresh);
+    byId('retry').addEventListener('click', retry);
+    byId('editor-retry').addEventListener('click', retry);
+    document.addEventListener('keydown', event => {
+      if (event.ctrlKey || event.metaKey || event.altKey || byId('editor').open ||
+          event.target.closest('input, textarea, select, [contenteditable]')) return;
+      if (event.key === '/' || event.key.toLowerCase() === 'n') {
+        event.preventDefault();
+        byId(event.key === '/' ? 'search' : 'capture-title').focus();
+      }
+    });
+    refresh();
+  </script>
+</body>
+</html>
