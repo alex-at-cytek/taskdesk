@@ -57,3 +57,7 @@ Resolve **BUG-001**, the [browser reload and operation-ID persistence issue](M1_
 | ENG-001 | Inject synthetic authorization, quota and unexpected exceptions. Check the fixed log category, sanitized client error, lock release and recovery. Check expected validation and access errors separately. |
 
 See the [M1.7 report](M1_7_REPORT.md) for recorded local results, manual steps and outstanding live checks.
+
+## ENG-002 deployment and live acceptance
+
+The release gate requires the complete suite with all four browser scenarios. The [ENG-002 report](ENG_002_REPORT.md#live-acceptance-automation-proposal) maps CI, owner-browser, reconciliation, second-device and access-denial evidence. Live M1.7 results remain pending.

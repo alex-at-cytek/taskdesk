@@ -43,3 +43,7 @@ Before production release, make unconfirmed mutations recoverable across a brows
 ## Redeploying M1.7 to the existing development deployment
 
 After product management approves the reviewed revision for redeployment, follow the [M1.7 redeployment and rollback steps](M1_7_REPORT.md#12-google-apps-script-redeployment) and the [manual regression](M1_7_REPORT.md#11-manual-regression). Use the existing development project, workbook, and deployment. This revision needs no initialization or migration.
+
+## Automated releases to the existing development web app
+
+For ENG-002, use the [owner configuration, deployment and rollback runbook](ENG_002_RUNBOOK.md). The existing-project procedure starts from a reviewed main SHA and requires separate PM release authorization. The initial provisioning steps above apply to a new M1 installation.

@@ -1,0 +1,7 @@
+node_modules/
+.clasp.json
+.clasprc*
+client_secret*.json
+development-owner.json
+.env
+.env.*
