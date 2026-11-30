@@ -78,6 +78,7 @@
     .fields label, .transition label { display: grid; gap: 4px; align-content: start; font-size: .9rem; font-weight: 650; }
     .wide { grid-column: 1 / -1; }
     textarea { resize: vertical; }
+    #editor-mode { margin: 6px 0 14px; }
     .dialog-submit { margin-top: 16px; }
     .transition { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 15px; }
     .transition .actions { align-items: end; margin-bottom: 11px; }
@@ -114,8 +115,8 @@
     </aside>
     <main>
       <div class="toolbar">
-        <label><span class="sr-only">Search tasks or projects</span>
-          <input id="search" type="search" placeholder="Search tasks or projects" maxlength="200">
+        <label><span class="sr-only" id="search-label">Search all task statuses</span>
+          <input id="search" type="search" placeholder="Search all task statuses" maxlength="200">
         </label>
         <label><span class="sr-only">Domain</span>
           <select id="domain"><option value="ALL">All domains</option><option value="WORK">Work</option><option value="PERSONAL">Personal</option></select>
@@ -145,6 +146,8 @@
       <h2 id="editor-heading">Edit task</h2>
       <button class="quiet" type="button" id="close-editor">Close</button>
     </div>
+    <p class="feedback" id="current-status" hidden></p>
+    <button class="quiet" type="button" id="editor-mode" hidden>Change status</button>
     <form id="edit-form">
       <div class="fields" id="task-fields">
         <label class="wide">Title<input name="title" maxlength="200" required></label>
@@ -172,8 +175,8 @@
     <div class="transition" id="task-actions" hidden>
       <form class="actions" id="transition-form">
         <label>Move to<select id="new-status"></select></label>
-        <label id="new-review-label" hidden>Review date<input id="new-review" type="date"></label>
-        <button class="quiet" type="submit">Move task</button>
+        <label id="new-review-label" hidden>Review date (required)<input id="new-review" type="date"></label>
+        <button class="quiet" id="move-task" type="submit">Move task</button>
       </form>
       <div class="actions" id="lifecycle"></div>
     </div>
@@ -232,7 +235,9 @@
       byId('new-project').disabled = blocked;
       byId('save-edit').disabled = blocked;
       byId('archive').disabled = blocked;
+      byId('editor-mode').disabled = blocked;
       for (const node of byId('task-actions').querySelectorAll('button')) node.disabled = blocked;
+      byId('move-task').disabled = blocked || !byId('new-status').value;
       for (const node of document.querySelectorAll('.toggle')) node.disabled = blocked;
       for (const id of ['retry', 'editor-retry']) {
         byId(id).hidden = !state.pending;
@@ -241,10 +246,10 @@
       byId('refresh').disabled = state.busy;
     }
 
-    function viewMatches(task) {
+    function viewMatches(task, view = state.view) {
       const upcomingDate = [task.planned_date, task.hard_deadline]
         .some(date => date && date >= state.workspace.today);
-      switch (state.view) {
+      switch (view) {
         case 'Inbox': return task.status === 'INBOX';
         case 'Today': return false;
         case 'Upcoming': return !terminal.has(task.status) && upcomingDate;
@@ -281,12 +286,20 @@
     }
 
     function render() {
-      byId('heading').textContent = state.view === 'Waiting' ? 'Waiting & deferred' :
+      const projects = state.view === 'Projects';
+      const settings = state.view === 'Settings';
+      const query = byId('search').value.trim().toLowerCase();
+      const taskSearch = query && !projects && !settings;
+      const searchLabel = projects ? 'Search projects' : 'Search all task statuses';
+      byId('search').placeholder = searchLabel;
+      byId('search-label').textContent = searchLabel;
+      for (const id of ['search', 'domain']) byId(id).closest('label').hidden = settings;
+      byId('heading').textContent = taskSearch ? 'Task search results' : state.view === 'Waiting' ? 'Waiting & deferred' :
         state.view === 'Completed' ? 'Completed & cancelled' : state.view;
       byId('new-project').hidden = state.view !== 'Projects';
       byId('summary').textContent = '';
       for (const node of byId('views').querySelectorAll('button')) {
-        if (node.dataset.view === state.view) node.setAttribute('aria-current', 'page');
+        if (!taskSearch && node.dataset.view === state.view) node.setAttribute('aria-current', 'page');
         else node.removeAttribute('aria-current');
       }
 
@@ -309,20 +322,19 @@
       }
 
       const domain = byId('domain').value;
-      const query = byId('search').value.trim().toLowerCase();
       const matches = values => !query || values.some(value => value?.toLowerCase().includes(query));
       const inDomain = record => domain === 'ALL' || record.domain === domain;
-      const projects = state.view === 'Projects';
       const projectNames = new Map(workspace.projects.map(project => [project.project_id, project.name]));
       const rows = projects
         ? workspace.projects.filter(project => inDomain(project) && matches([project.name, project.description]))
-        : workspace.tasks.filter(task => inDomain(task) && viewMatches(task) &&
+        : workspace.tasks.filter(task => inDomain(task) && (taskSearch || viewMatches(task)) &&
           matches([task.title, task.description, task.next_action, task.waiting_on, task.source_url, projectNames.get(task.project_id)]));
       const noun = projects ? 'project' : 'task';
-      byId('summary').textContent = rows.length + ' ' + noun + (rows.length === 1 ? '' : 's');
+      byId('summary').textContent = rows.length + ' ' + noun + (rows.length === 1 ? '' : 's') +
+        (query ? ' · ' + byId('domain').selectedOptions[0].textContent : '');
       if (!rows.length) {
-        const text = state.view === 'Today' ? 'Approved daily plans will appear here in a later milestone.' :
-          query ? 'No matching ' + noun + 's.' : 'No ' + noun + 's in this view.';
+        const text = !query && state.view === 'Today' ? 'Approved daily plans will appear here in a later milestone.' :
+          query ? 'No matching ' + noun + 's. Change the search text or domain.' : 'No ' + noun + 's in this view.';
         content.replaceChildren(element('p', text, 'empty'));
         return;
       }
@@ -379,8 +391,9 @@
       state.busy = true;
       syncButtons();
       message('Saving…');
+      let saved;
       try {
-        await rpc(operation.method, operation.input);
+        saved = await rpc(operation.method, operation.input);
       } catch (error) {
         const text = errorMessage(error);
         if (/\b(INVALID_[A-Z_]+|STALE_VERSION|NOT_FOUND|QUARANTINED|OPERATION_ID_REUSED|FORBIDDEN|SETUP_REQUIRED|SCHEMA_MISMATCH|INTEGRITY_ERROR|DUPLICATE_RECORD):/.test(text)) {
@@ -392,12 +405,13 @@
         return;
       }
       state.pending = null;
-      operation.onSuccess?.();
+      operation.onSuccess?.(saved);
+      const confirmation = typeof operation.success === 'function' ? operation.success(saved) : operation.success;
       try {
         await load();
-        message(operation.success);
+        message(confirmation);
       } catch (error) {
-        message(operation.success + ' Refresh to load the saved changes.', true);
+        message(confirmation + ' Refresh to load the saved changes.', true);
       } finally {
         state.busy = false;
         syncButtons();
@@ -425,7 +439,12 @@
       byId('task-fields').hidden = !task;
       byId('project-fields').hidden = task;
       byId('save-edit').hidden = archived;
-      byId('task-actions').hidden = !task;
+      byId('edit-form').hidden = false;
+      byId('task-actions').hidden = true;
+      byId('editor-mode').hidden = !task;
+      byId('editor-mode').textContent = 'Change status';
+      byId('current-status').hidden = !task;
+      if (task) byId('current-status').textContent = 'Current status · ' + labels[record.status];
       byId('archive').hidden = task || !record || archived;
       const selections = [['', 'No project']];
       for (const project of state.workspace.projects) {
@@ -456,11 +475,11 @@
       if (task) {
         const isTerminal = terminal.has(record.status);
         byId('transition-form').hidden = isTerminal;
-        selectOptions(byId('new-status'), state.workspace.transitions[record.status]
-          .filter(status => !terminal.has(status)).map(status => [status, labels[status]]));
+        const destinations = state.workspace.transitions[record.status].filter(status => !terminal.has(status));
+        selectOptions(byId('new-status'), [['', 'Choose status'], ...destinations.map(status => [status, labels[status]])]);
         byId('new-review').value = '';
         updateReviewField();
-        const close = () => byId('editor').close();
+        const close = revealTask;
         const actions = isTerminal
           ? [button('Reopen', 'quiet', () => mutateRecord('reopenTask', record, 'Task reopened.', {}, close))]
           : [
@@ -474,10 +493,38 @@
       syncButtons();
     }
 
+    function revealTask(saved) {
+      byId('editor').close();
+      if (!byId('search').value.trim() && !viewMatches(saved)) {
+        if (reviewStatuses.has(saved.status)) state.view = 'Waiting';
+        else if (terminal.has(saved.status)) state.view = 'Completed';
+        else state.view = viewMatches(saved, 'Backlog') ? 'Backlog' : 'All tasks';
+      }
+    }
+
+    byId('editor-mode').addEventListener('click', () => {
+      const entering = byId('task-actions').hidden;
+      const record = state.editor.record;
+      if (entering && fieldsIn('task-fields').some(field => field.value !== String(record[field.name] ?? ''))) {
+        message('Save your detail changes or restore their original values before changing status.', true);
+        return;
+      }
+      byId('edit-form').hidden = entering;
+      byId('task-actions').hidden = !entering;
+      byId('editor-mode').textContent = entering ? 'Edit details' : 'Change status';
+      byId('new-status').value = '';
+      byId('new-review').value = '';
+      updateReviewField();
+      message('');
+      if (entering && !byId('transition-form').hidden) byId('new-status').focus();
+    });
+
     function updateReviewField() {
       const required = reviewStatuses.has(byId('new-status').value);
       byId('new-review-label').hidden = !required;
       byId('new-review').required = required;
+      byId('move-task').textContent = byId('new-status').value ? 'Move to ' + labels[byId('new-status').value] : 'Move task';
+      syncButtons();
     }
 
     byId('edit-form').addEventListener('submit', event => {
@@ -490,15 +537,21 @@
         changes[field.name] = value;
       }
       const close = () => byId('editor').close();
-      if (record) mutateRecord(task ? 'updateTask' : 'updateProject', record, 'Changes saved.', { changes }, close);
-      else mutate('createProject', changes, 'Project created.', close);
+      if (record) {
+        const confirmation = task ? saved => 'Task details saved. Priority · ' + (labels[saved.priority] || saved.priority) :
+          saved => 'Project saved. Domain · ' + labels[saved.domain];
+        mutateRecord(task ? 'updateTask' : 'updateProject', record, confirmation, { changes }, close);
+      } else mutate('createProject', changes, saved => 'Project created. Domain · ' + labels[saved.domain], close);
     });
     byId('transition-form').addEventListener('submit', event => {
       event.preventDefault();
       const status = byId('new-status').value;
       const fields = { status };
       if (reviewStatuses.has(status)) fields.review_date = byId('new-review').value;
-      mutateRecord('transitionTask', state.editor.record, 'Task moved.', fields, () => byId('editor').close());
+      if (!status) return;
+      const confirmation = saved => 'Task moved to ' + labels[saved.status] + '.' +
+        (reviewStatuses.has(saved.status) ? ' Review date · ' + saved.review_date : '');
+      mutateRecord('transitionTask', state.editor.record, confirmation, fields, revealTask);
     });
     byId('archive').addEventListener('click', () => {
       mutateRecord('archiveProject', state.editor.record, 'Project archived.', {}, () => byId('editor').close());
@@ -518,6 +571,7 @@
     byId('views').addEventListener('click', event => {
       const view = event.target.closest('button[data-view]')?.dataset.view;
       if (!view) return;
+      byId('search').value = '';
       state.view = view;
       render();
       syncButtons();
@@ -531,7 +585,7 @@
     document.addEventListener('keydown', event => {
       if (event.ctrlKey || event.metaKey || event.altKey || byId('editor').open ||
           event.target.closest('input, textarea, select, [contenteditable]')) return;
-      if (event.key === '/' || event.key.toLowerCase() === 'n') {
+      if ((event.key === '/' && state.view !== 'Settings') || event.key.toLowerCase() === 'n') {
         event.preventDefault();
         byId(event.key === '/' ? 'search' : 'capture-title').focus();
       }

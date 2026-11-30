@@ -7,6 +7,7 @@ const vm = require('node:vm');
 function createEnvironment() {
   const sheets = new Map();
   const writes = [];
+  const diagnostics = [];
   let fault;
   let locked = false;
   let busy = false;
@@ -73,6 +74,7 @@ function createEnvironment() {
   const book = { insertSheet, getSheetByName: name => sheets.get(name) || null,
     getSpreadsheetTimeZone: () => 'America/Los_Angeles' };
   const context = vm.createContext({
+    console: { error: (...args) => diagnostics.push(args) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: () => 'synthetic_workbook' }) },
     Session: { getEffectiveUser: () => ({ getEmail: () => 'owner@example.test' }),
       getActiveUser: () => ({ getEmail: () => caller }) },
@@ -111,7 +113,7 @@ function createEnvironment() {
   }
 
   return {
-    book, call, writes,
+    book, call, writes, diagnostics,
     rows: name => sheets.get(name).rows,
     failAt: (sheet, stage, status, action) => { fault = { sheet, stage, status, action }; },
     setCaller: value => { caller = value; },
