@@ -40,3 +40,7 @@ M1 exit: automated unit tests plus authorized live smoke test, review source and
 | M1.6 Live deployment and manual acceptance | AT-002, AT-003, AT-015, plus live smoke tests. **Not run.** Requires a separate approved development workbook and owner-only deployment. |
 
 Unfinished reviews remain Waiting or Deferred after their dates pass. Desktop views allow manual reactivation. M2 covers automatic review behavior. M1 accepts an empty Today view and a date-derived Upcoming view.
+
+## Production release gate
+
+Resolve the [browser reload and operation-ID persistence issue](M1_DEPLOYMENT.md#known-issue-operation-ids-are-lost-on-browser-reload) before production release. M1.6 remains a separate, authorized development acceptance step using synthetic data.
