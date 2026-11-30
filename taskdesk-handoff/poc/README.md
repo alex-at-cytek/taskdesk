@@ -1,0 +1,8 @@
+# TaskDesk Milestone 0
+Live connector tests passed: native Sheet creation, seed task read/write, version update, staged JSON request readback. Import failed due to connector schema mismatch; native creation worked. No Apps Script deployment tested.
+
+## Deploy manually
+Open https://docs.google.com/spreadsheets/d/1jRT-uMunewGtn1WALSQNcMx_Al478SmPeJyKMA7_zKw/edit and select Extensions > Apps Script. Replace Code.gs with supplied file; add HTML file named Index and paste Index.html. Deploy > New deployment > Web app. Execute as yourself, access Only myself. Do not deploy publicly. Authorize the script. Open deployment URL, verify seed record, create a synthetic task, refresh and verify it remains, then check another browser session signed in as the same account. Verify signed-out access is denied. If owner-only option unavailable, stop.
+
+## Codex handoff
+Do not start production until deployment tests pass. Use private repository and synthetic data. Implement staged changes through validated, idempotent backend with version checks, locking, audit/recovery. Never use personal Drive for confidential work data without approval. No paid API or frameworks without approval. The POC does not implement staged processing, full schema, or production authorization checks beyond owner-only deployment. Dates currently stored as ISO text; version may be returned as string by connector; normalize at boundaries. Spreadsheet timezone currently GMT; configure America/Los_Angeles before production. Use user-approved daily plans, hard deadlines distinct from suggested dates, and deferral/review queue. See conversation PRD and technical specification for full requirements.
