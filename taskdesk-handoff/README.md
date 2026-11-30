@@ -12,3 +12,7 @@ From this directory, run `node --test` with Node.js 24 or later. The suite loads
 - `poc/` preserves the original Milestone 0 proof of concept and historical setup notes. Keep its sandbox intact.
 
 Read [AGENTS.md](AGENTS.md) before making changes. See the [M1 acceptance criteria](docs/ACCEPTANCE_TESTS.md) and [development deployment guide](docs/M1_DEPLOYMENT.md). Live testing requires explicit authorization and the dedicated owner-only development deployment.
+
+## Development releases
+
+ENG-002 adds a manually authorized release of an exact reviewed main commit to the existing development web app. Review the [engineering report](docs/ENG_002_REPORT.md) and [owner runbook](docs/ENG_002_RUNBOOK.md). For credential-free validation, run `node deploy/check-tests.mjs` from this directory.

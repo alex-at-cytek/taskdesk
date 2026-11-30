@@ -1,0 +1,84 @@
+name: Deploy TaskDesk development
+run-name: Development approval for ${{ inputs.approved_sha }}
+on:
+  workflow_dispatch:
+    inputs:
+      approved_sha:
+        description: Full reviewed main commit authorized for development
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: taskdesk-existing-development
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Require explicit private, protected main dispatch
+        env:
+          APPROVED_SHA: ${{ inputs.approved_sha }}
+          PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          set -eu
+          test "$GITHUB_REPOSITORY" = alex-at-cytek/taskdesk
+          test "$PRIVATE" = true
+          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_REF_PROTECTED" = true
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_SHA" = "$APPROVED_SHA"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.14.0'
+          package-manager-cache: false
+      - name: Run complete synthetic suite and require all browser tests
+        run: node taskdesk-handoff/deploy/check-tests.mjs
+
+  deploy:
+    needs: verify
+    permissions:
+      contents: read
+      pull-requests: read
+    environment: taskdesk-development
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.14.0'
+          package-manager-cache: false
+      - name: Install reviewed deployment tooling
+        working-directory: taskdesk-handoff/deploy
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Recheck current main after environment approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          node taskdesk-handoff/deploy/review.mjs "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" = "$GITHUB_SHA"
+      - name: Update existing development release
+        env:
+          DEV_SCRIPT_ID: ${{ vars.DEV_SCRIPT_ID }}
+          DEV_DEPLOYMENT_ID: ${{ vars.DEV_DEPLOYMENT_ID }}
+          DEV_CLIENT_ID: ${{ secrets.DEV_CLIENT_ID }}
+          DEV_CLIENT_SECRET: ${{ secrets.DEV_CLIENT_SECRET }}
+          DEV_REFRESH_TOKEN: ${{ secrets.DEV_REFRESH_TOKEN }}
+        run: node taskdesk-handoff/deploy/development.mjs authorize-development "$GITHUB_SHA"
