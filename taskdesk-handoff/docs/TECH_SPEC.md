@@ -29,6 +29,14 @@ A record lookup takes a UUID. Task creation takes `{operation_id, title}`. Proje
 
 Entering Waiting or Deferred requires an explicit valid review date. Reactivation is manual. Updates edit task metadata while the lifecycle operations change status. Completion sets the completion timestamp. Reopening clears it and keeps historical events. Task cancellation and project archive retain records and references. There is no permanent deletion or project unarchive operation in M1.
 
+### M1.7 browser behavior and diagnostics
+
+From task views, a nonblank search matches all task statuses within the selected domain, including tasks linked to a matching project name. Clearing the query restores the selected view. Selecting a navigation item clears the query and retains the domain. Projects searches project names and descriptions.
+
+The task editor separates metadata updates from status changes. Selecting a destination requires an explicit move. Waiting and Deferred require a date in the status form. The confirmation uses the saved record, and the status action opens a matching view if the task leaves the previous one. A failed read after a confirmed write prompts Refresh.
+
+Unexpected server exceptions emit a code-owned operation name and one fixed diagnostic category. The owner can correlate these with execution time in Apps Script. TaskDesk client errors keep their existing codes. The write protocol and schema remain version 1.
+
 ### Write and recovery protocol
 
 1. Acquire the Apps Script project lock. Check the operation UUID and current record version. Validate the proposed change before writing.

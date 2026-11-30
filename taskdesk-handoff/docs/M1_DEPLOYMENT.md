@@ -15,7 +15,7 @@ These steps require explicit approval. Use synthetic data only. Keep the origina
 
 ## Live acceptance checklist
 
-Record expected result, actual result, evidence, and PASS/FAIL/NOT RUN. Initial status for all checks is **NOT RUN**.
+Record expected result, actual result, evidence, and PASS/FAIL/NOT RUN. The product manager reports an initial smoke pass. Record each result for the version under test. The M1.7 live regression is pending.
 
 - **AT-001, AT-002.** Capture a synthetic task with only a title. Verify Inbox, UUID and version 1. Refresh and verify the same record remains. Check that a numeric-looking title such as `007` and a date-only field retain their exact text in Sheets and after reload.
 - **AT-003.** On a second physical computer, sign in as the same deployment owner. Open the same URL and verify the same record. Use the first computer to change the task and verify the other computer can refresh and see it.
@@ -34,8 +34,12 @@ A valid workspace refresh attempts to complete a prepared operation. The project
 
 ## Known issue: operation IDs are lost on browser reload
 
-**Open · Production release blocker.** The browser keeps an unconfirmed mutation and its operation ID in memory. Reloading or closing the page discards both. If the original create already committed or is recovered from the journal, submitting it again from the new page uses a new ID and can create a duplicate task or project.
+**BUG-001 · Open · Production release blocker.** The browser keeps an unconfirmed mutation and its operation ID in memory. Reloading or closing the page discards both. If the original create already committed or is recovered from the journal, submitting it again from the new page uses a new ID and can create a duplicate task or project.
 
 During authorized M1 development testing, inspect the refreshed record list and `OperationJournal` after a reload or close before repeating any unconfirmed mutation. Confirm its outcome before taking another action.
 
 Before production release, make unconfirmed mutations recoverable across a browser reload and verify that a retry reuses the original operation ID. Acceptance must cover a lost response both before and after commit, followed by reload and retry. Verify one entity, one committed journal operation, and one task audit event where applicable. Review how any persisted request data is protected and cleared.
+
+## Redeploying M1.7 to the existing development deployment
+
+After product management approves the reviewed revision for redeployment, follow the [M1.7 redeployment and rollback steps](M1_7_REPORT.md#12-google-apps-script-redeployment) and the [manual regression](M1_7_REPORT.md#11-manual-regression). Use the existing development project, workbook, and deployment. This revision needs no initialization or migration.
